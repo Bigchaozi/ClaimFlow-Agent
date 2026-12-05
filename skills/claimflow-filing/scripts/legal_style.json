@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0.0",
+  "page": {
+    "width": 11906,
+    "height": 16838,
+    "orientation": "portrait"
+  },
+  "fonts": {
+    "eastAsia": "宋体",
+    "ascii": "Times New Roman",
+    "hAnsi": "Times New Roman",
+    "cs": "Times New Roman"
+  },
+  "narrative": {
+    "margins": {
+      "top": 1440,
+      "right": 1530,
+      "bottom": 1440,
+      "left": 1700,
+      "header": 708,
+      "footer": 708
+    },
+    "docGrid": {
+      "linePitch": 360,
+      "charSpace": "0"
+    },
+    "title": {
+      "size": 44,
+      "bold": true,
+      "spacingAfter": 360
+    },
+    "sectionHeading": {
+      "size": 30,
+      "bold": true,
+      "spacingBefore": 240,
+      "spacingAfter": 100,
+      "keepNext": true
+    },
+    "subsectionHeading": {
+      "size": 28,
+      "bold": true,
+      "spacingBefore": 120,
+      "spacingAfter": 60,
+      "keepNext": true
+    },
+    "body": {
+      "size": 28,
+      "firstLineIndent": 561,
+      "lineSpacing": 420,
+      "spacingAfter": 80
+    },
+    "footer": {
+      "size": 20,
+      "color": "333333"
+    }
+  },
+  "tabular": {
+    "margins": {
+      "top": 1200,
+      "right": 1200,
+      "bottom": 1200,
+      "left": 1200,
+      "header": 600,
+      "footer": 600
+    },
+    "usableWidth": 9506,
+    "title": {
+      "size": 40,
+      "bold": true,
+      "spacingAfter": 80
+    },
+    "subtitle": {
+      "size": 30,
+      "bold": true,
+      "spacingAfter": 180
+    },
+    "banner": {
+      "fill": "D9D9D9",
+      "size": 24,
+      "bold": true
+    },
+    "cell": {
+      "size": 21,
+      "lineSpacing": 300,
+      "padding": {
+        "top": 80,
+        "bottom": 80,
+        "left": 120,
+        "right": 120
+      },
+      "borderColor": "333333",
+      "borderSize": 4
+    },
+    "elementTableWidths": [2400, 7106],
+    "factsTableWidths": [2700, 6806],
+    "evidenceWidths5Col": [1000, 2200, 2000, 3306, 1000],
+    "evidenceWidths4Col": [1100, 2700, 4606, 1100],
+    "checkbox": {
+      "checked": "☑",
+      "unchecked": "□"
+    }
+  }
+}

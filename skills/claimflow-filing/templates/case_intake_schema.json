@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://claimflow.local/schemas/case_intake_schema.json",
+  "title": "ClaimFlow Case Intake & State Schema",
+  "description": "诉序 ClaimFlow 统一案情要素底座与未来独立 Agent 状态机数据模型。所有诉讼文书（传统叙述式起诉状、要素式表格起诉状、证据目录、金额清单、庭审陈述词、上诉状、劳动仲裁申请书）均由此单一权威 JSON 同源生成。",
+  "type": "object",
+  "required": [
+    "meta",
+    "precheck",
+    "parties",
+    "claims",
+    "jurisdiction_and_preservation",
+    "timeline",
+    "facts_and_reasons",
+    "evidence_groups",
+    "trial_prep"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "document_mode",
+        "workflow_stage",
+        "case_domain",
+        "cause_of_action",
+        "human_confirmed",
+        "pending_confirmations"
+      ],
+      "properties": {
+        "schema_version": { "type": "string", "default": "1.0.0" },
+        "case_id": { "type": "string" },
+        "document_mode": {
+          "type": "string",
+          "enum": ["first_instance_filing", "labor_arbitration", "second_instance_appeal"],
+          "description": "文书模式：一审民事起诉（默认同步输出传统式+要素式）、劳动人事争议仲裁前置、二审民事上诉"
+        },
+        "workflow_stage": {
+          "type": "string",
+          "enum": [
+            "precheck",
+            "timeline_built",
+            "claims_calculated",
+            "evidence_organized",
+            "awaiting_human_confirmation",
+            "documents_generated",
+            "validated"
+          ]
+        },
+        "case_domain": {
+          "type": "string",
+          "enum": [
+            "01-contract",
+            "02-tort",
+            "03-property-realestate",
+            "04-family-inheritance",
+            "05-labor-personnel",
+            "06-corporate-commercial",
+            "07-ip-unfair-competition",
+            "08-other-civil"
+          ]
+        },
+        "sub_domain": { "type": "string" },
+        "cause_of_action": { "type": "string" },
+        "filing_date": { "type": "string", "description": "YYYY-MM-DD" },
+        "filing_date_cn": { "type": "string", "description": "中文日期，如 二〇二六年三月十五日" },
+        "human_confirmed": { "type": "boolean" },
+        "pending_confirmations": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "precheck": {
+      "type": "object",
+      "required": [
+        "has_clear_defendant",
+        "limitation_status",
+        "arbitration_precheck",
+        "court_name",
+        "jurisdiction_basis"
+      ],
+      "properties": {
+        "has_clear_defendant": { "type": "boolean" },
+        "limitation_status": {
+          "type": "string",
+          "enum": ["within_period", "approaching_expiry", "possibly_expired", "unknown"]
+        },
+        "limitation_note": { "type": "string" },
+        "arbitration_precheck": {
+          "type": "string",
+          "enum": ["not_required", "pending_arbitration", "completed_within_15d", "expired"]
+        },
+        "special_jurisdiction_note": { "type": "string" },
+        "court_name": { "type": "string" },
+        "jurisdiction_basis": { "type": "string" }
+      }
+    },
+    "parties": {
+      "type": "object",
+      "required": ["plaintiffs", "defendants"],
+      "properties": {
+        "plaintiffs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/party" }
+        },
+        "agents": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/agent" }
+        },
+        "defendants": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/party" }
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": ["items", "claimed_total", "litigation_cost_bearer"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/claimItem" }
+        },
+        "claimed_total": { "type": "string", "description": "十进制字符串金额（元），精确到小数点后两位" },
+        "litigation_cost_bearer": { "type": "string" },
+        "other_requests": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "basis_contract": { "type": "string" },
+        "basis_law": { "type": "string" }
+      }
+    },
+    "jurisdiction_and_preservation": {
+      "type": "object",
+      "required": [
+        "has_arbitration_or_jurisdiction_clause",
+        "pre_litigation_preservation",
+        "litigation_preservation"
+      ],
+      "properties": {
+        "has_arbitration_or_jurisdiction_clause": { "type": "boolean" },
+        "clause_detail": { "type": "string" },
+        "pre_litigation_preservation": { "type": "boolean" },
+        "litigation_preservation": { "type": "boolean" },
+        "preservation_court": { "type": "string" },
+        "preservation_date": { "type": "string" }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["date", "event", "source_type"],
+        "properties": {
+          "date": { "type": "string", "description": "YYYY-MM-DD 或 YYYY-MM" },
+          "event": { "type": "string" },
+          "source_type": {
+            "type": "string",
+            "enum": ["party_statement", "evidence_backed", "missing_evidence"]
+          },
+          "evidence_ref": { "type": "string" }
+        }
+      }
+    },
+    "facts_and_reasons": {
+      "type": "object",
+      "required": [
+        "intro_paragraph",
+        "narrative_sections",
+        "summary_paragraph",
+        "element_table_rows",
+        "need_separate_facts_supplement"
+      ],
+      "properties": {
+        "intro_paragraph": { "type": "string" },
+        "narrative_sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["heading", "paragraphs"],
+            "properties": {
+              "heading": { "type": "string" },
+              "paragraphs": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "subsections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["heading", "paragraphs"],
+                  "properties": {
+                    "heading": { "type": "string" },
+                    "paragraphs": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary_paragraph": { "type": "string" },
+        "element_table_rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index", "label", "value"],
+            "properties": {
+              "index": { "type": "string" },
+              "label": { "type": "string" },
+              "value": { "type": "string" }
+            }
+          }
+        },
+        "additional_notes": { "type": "string" },
+        "need_separate_facts_supplement": { "type": "boolean" }
+      }
+    },
+    "evidence_groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["group_no", "items"],
+        "properties": {
+          "group_no": { "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "source_form", "proof_purpose", "page_range", "status"],
+              "properties": {
+                "name": { "type": "string" },
+                "source_form": { "type": "string", "description": "来源及形式：原件/复印件/电子数据/银行回单/公证书等" },
+                "proof_purpose": { "type": "string" },
+                "page_range": { "type": "string" },
+                "status": {
+                  "type": "string",
+                  "enum": ["verified", "pending_original", "to_collect", "court_investigation_needed"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "evidence_gaps": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "trial_prep": {
+      "type": "object",
+      "required": ["oral_statement_points", "anticipated_defenses", "filing_checklist_items"],
+      "properties": {
+        "oral_statement_points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["title", "content"],
+            "properties": {
+              "title": { "type": "string" },
+              "content": { "type": "string" }
+            }
+          }
+        },
+        "anticipated_defenses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["defense", "rebuttal", "supporting_evidence"],
+            "properties": {
+              "defense": { "type": "string" },
+              "rebuttal": { "type": "string" },
+              "supporting_evidence": { "type": "string" }
+            }
+          }
+        },
+        "filing_checklist_items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["tier", "item", "required", "ready", "note"],
+            "properties": {
+              "tier": { "type": "string", "enum": ["A-立案必交", "B-按需触发", "C-开庭配套"] },
+              "item": { "type": "string" },
+              "required": { "type": "boolean" },
+              "ready": { "type": "boolean" },
+              "note": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "appeal_info": {
+      "type": "object",
+      "properties": {
+        "first_instance_court": { "type": "string" },
+        "first_instance_case_no": { "type": "string" },
+        "judgment_delivery_date": { "type": "string" },
+        "appeal_deadline_date": { "type": "string" },
+        "challenged_items": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "party": {
+      "type": "object",
+      "required": ["party_type", "name"],
+      "properties": {
+        "party_type": { "type": "string", "enum": ["natural_person", "legal_entity"] },
+        "name": { "type": "string" },
+        "gender": { "type": "string" },
+        "birth_date": { "type": "string" },
+        "ethnicity": { "type": "string" },
+        "id_number": { "type": "string" },
+        "employer": { "type": "string" },
+        "title": { "type": "string" },
+        "uscc": { "type": "string", "description": "统一社会信用代码" },
+        "entity_subtype": { "type": "string" },
+        "ownership_subtype": { "type": "string" },
+        "legal_representative": { "type": "string" },
+        "legal_rep_title": { "type": "string" },
+        "legal_rep_phone": { "type": "string" },
+        "address": { "type": "string" },
+        "registered_address": { "type": "string" },
+        "residence_address": { "type": "string" },
+        "phone": { "type": "string" },
+        "delivery_address": { "type": "string" },
+        "delivery_recipient": { "type": "string" },
+        "delivery_phone": { "type": "string" },
+        "accept_electronic_delivery": { "type": "boolean" },
+        "electronic_delivery_method": { "type": "string" },
+        "electronic_delivery_contact": { "type": "string" }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "required": ["name", "org", "title", "phone", "authority_type", "id_type"],
+      "properties": {
+        "name": { "type": "string" },
+        "org": { "type": "string" },
+        "title": { "type": "string" },
+        "phone": { "type": "string" },
+        "authority_type": {
+          "type": "string",
+          "enum": ["general", "special"],
+          "description": "互斥：只能勾选一般授权或特别授权之一"
+        },
+        "id_type": {
+          "type": "string",
+          "enum": ["id_card", "lawyer_license"]
+        }
+      }
+    },
+    "claimItem": {
+      "type": "object",
+      "required": ["id", "label", "calc_type", "declared_amount", "request_text"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "calc_type": {
+          "type": "string",
+          "enum": ["fixed", "unit_rate", "daily_penalty", "annual_interest", "non_monetary"]
+        },
+        "request_text": { "type": "string" },
+        "declared_amount": { "type": "string", "description": "非金钱诉求填 0.00" },
+        "fixed_amount": { "type": "string" },
+        "unit_price": { "type": "string" },
+        "quantity": { "type": "string" },
+        "periods": { "type": "string" },
+        "deductions": { "type": "string" },
+        "principal": { "type": "string" },
+        "daily_rate": { "type": "string" },
+        "days": { "type": "integer" },
+        "annual_rate": { "type": "string" },
+        "until_actual_payment": { "type": "boolean" },
+        "formula_note": { "type": "string" }
+      }
+    }
+  }
+}

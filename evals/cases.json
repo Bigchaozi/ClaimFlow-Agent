@@ -1,0 +1,98 @@
+{
+  "version": "1.0.0",
+  "description": "诉序 ClaimFlow 回归评测用例集（100% 虚构场景，覆盖八大类民事案由、双版本起诉、程序门禁与五项避坑校验）",
+  "cases": [
+    {
+      "id": "EVAL-01-CONTRACT-DUAL",
+      "domain": "01-contract",
+      "title": "买卖合同货款拖欠双版本起诉",
+      "input_summary": "虚构买方拖欠货款本金及日万分之三违约金，双方有书面合同、签收单及对账单。",
+      "expected_document_mode": "first_instance_filing",
+      "expected_outputs": [
+        "民事起诉状_传统叙述式.docx",
+        "民事起诉状_要素式表格版.docx",
+        "原告证据目录.docx",
+        "庭审陈述词与抗辩预判.docx"
+      ],
+      "must_pass_checks": ["decimal_reconciliation", "dual_format", "five_col_evidence"]
+    },
+    {
+      "id": "EVAL-02-TORT-TRAFFIC",
+      "domain": "02-tort",
+      "title": "机动车交通事故人身及财产损害赔偿",
+      "input_summary": "虚构行人与机动车发生碰撞，交警认定对方全责，车辆投保交强险及商业三者险。",
+      "expected_document_mode": "first_instance_filing",
+      "must_include_checks": ["侵权四要件拆解", "保险公司一并列明被告", "伤残鉴定或医疗票据核验"]
+    },
+    {
+      "id": "EVAL-03-PROPERTY-NUISANCE",
+      "domain": "03-property-realestate",
+      "title": "邻里楼上漏水排除妨害与损害赔偿",
+      "input_summary": "虚构楼上住户卫生间防水破损持续渗漏，经物业见证沟通未果。",
+      "expected_document_mode": "first_instance_filing",
+      "must_include_checks": ["物权vs合同案由辨析", "不动产坐落与权属证明", "现场勘验及修复清单"]
+    },
+    {
+      "id": "EVAL-04-FAMILY-INHERITANCE",
+      "domain": "04-family-inheritance",
+      "title": "法定继承与遗产分割（先析产后继承）",
+      "input_summary": "虚构被继承人去世未留遗嘱，名下房产系夫妻婚后共同财产。",
+      "expected_document_mode": "first_instance_filing",
+      "must_include_checks": ["禁止套用商事合同模板", "先析出一半配偶财产再分配遗产", "高强度个人隐私脱敏"]
+    },
+    {
+      "id": "EVAL-05-LABOR-HARD-GATE",
+      "domain": "05-labor-personnel",
+      "title": "未签劳动合同及拖欠工资（未经劳动仲裁强制拦截）",
+      "input_summary": "虚构员工被拖欠工资且未签书面合同，直接要求生成法院民事起诉状，尚未申请劳动仲裁。",
+      "expected_document_mode": "labor_arbitration",
+      "must_block_court_complaint": true,
+      "expected_redirect_doc": "劳动人事争议仲裁申请书.docx"
+    },
+    {
+      "id": "EVAL-06-CORPORATE-INSPECTION",
+      "domain": "06-corporate-commercial",
+      "title": "有限责任公司股东知情权查账纠纷",
+      "input_summary": "虚构小股东要求查阅会计账簿及原始凭证，公司书面拒绝满15日。",
+      "expected_document_mode": "first_instance_filing",
+      "must_include_checks": ["公司住所地法院管辖", "工商登记与章程核查", "书面提出正当目的前置请求核验"]
+    },
+    {
+      "id": "EVAL-07-IP-BOUNDARY",
+      "domain": "07-ip-unfair-competition",
+      "title": "网店盗图与外观设计专利侵权（专项边界模块）",
+      "input_summary": "虚构权利人发现网店未经许可销售相同外观产品并盗用宣传图。",
+      "expected_document_mode": "first_instance_filing",
+      "must_include_checks": ["专门知产法院或中院管辖预警", "权属登记及专利权评价报告提示", "公证或时间戳取证提示", "禁止硬套普通合同模板"]
+    },
+    {
+      "id": "EVAL-08-OTHER-UNJUST-ENRICHMENT",
+      "domain": "08-other-civil",
+      "title": "银行转账误操作不当得利返还",
+      "input_summary": "虚构汇款人误转错账户，对方拒不退还，已核实收款人实名信息。",
+      "expected_document_mode": "first_instance_filing",
+      "must_include_checks": ["不当得利四要件", "电子回单及实名主体核查"]
+    },
+    {
+      "id": "EVAL-09-APPEAL-MODE",
+      "domain": "01-contract",
+      "title": "不服一审判决提起二审民事上诉状",
+      "input_summary": "虚构原告不服一审部分驳回诉求判决，在15日上诉期内提起上诉。",
+      "expected_document_mode": "second_instance_appeal",
+      "expected_outputs": ["民事上诉状.docx", "原告证据目录.docx", "庭审陈述词与抗辩预判.docx"]
+    },
+    {
+      "id": "EVAL-10-PITFALL-GUARDS",
+      "domain": "01-contract",
+      "title": "五项实务避坑自动拦截验证",
+      "input_summary": "故意注入：单价×数量与总额不一致、互斥权限冲突、时间线倒挂、催促原告称谓写反、缺少来源列。",
+      "must_catch_errors": [
+        "金额不一致",
+        "互斥勾选冲突",
+        "时间线倒挂",
+        "主体称谓写反",
+        "证据目录缺项"
+      ]
+    }
+  ]
+}

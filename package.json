@@ -1,0 +1,15 @@
+{
+  "name": "claimflow-skill",
+  "version": "0.1.0",
+  "description": "诉序 ClaimFlow — 面向中国大陆八大类民事纠纷的通用起诉状与立案材料工作流技能包",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build:examples": "node skills/claimflow-filing/scripts/create_filing_docx.js --input skills/claimflow-filing/scripts/sample_filing_content.json --outdir examples",
+    "validate": "python3 skills/claimflow-filing/scripts/calc_claims.py skills/claimflow-filing/scripts/sample_filing_content.json --strict && python3 skills/claimflow-filing/scripts/validate_filing_docx.py examples",
+    "test": "python3 -m unittest discover -s tests -v"
+  },
+  "dependencies": {
+    "docx": "^9.5.1"
+  }
+}

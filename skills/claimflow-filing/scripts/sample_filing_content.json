@@ -1,0 +1,387 @@
+{
+  "meta": {
+    "schema_version": "1.0.0",
+    "case_id": "DEMO-2026-SALES-001",
+    "document_mode": "first_instance_filing",
+    "workflow_stage": "awaiting_human_confirmation",
+    "case_domain": "01-contract",
+    "sub_domain": "买卖合同纠纷",
+    "cause_of_action": "买卖合同纠纷",
+    "filing_date": "2026-04-10",
+    "filing_date_cn": "二〇二六年四月十日",
+    "human_confirmed": true,
+    "pending_confirmations": []
+  },
+  "precheck": {
+    "has_clear_defendant": true,
+    "limitation_status": "within_period",
+    "limitation_note": "最后一次对账确认日为 2026-01-10，未超过三年一般诉讼时效。",
+    "arbitration_precheck": "not_required",
+    "special_jurisdiction_note": "",
+    "court_name": "江川市青山区人民法院",
+    "jurisdiction_basis": "《华岳装饰板材供货合同》第十一条约定由原告住所地江川市青山区人民法院管辖，且被告主要仓库及收货地均在青山区。"
+  },
+  "parties": {
+    "plaintiffs": [
+      {
+        "party_type": "legal_entity",
+        "name": "星河商贸有限公司",
+        "uscc": "91330100MA00000101",
+        "entity_subtype": "有限责任公司",
+        "ownership_subtype": "民营",
+        "legal_representative": "陈启明",
+        "legal_rep_title": "执行董事兼总经理",
+        "legal_rep_phone": "13900001101",
+        "address": "江川市青山区科创大道188号A座902室",
+        "registered_address": "江川市青山区科创大道188号A座902室",
+        "delivery_address": "江川市青山区科创大道188号A座902室",
+        "delivery_recipient": "林可欣",
+        "delivery_phone": "13900001102",
+        "accept_electronic_delivery": true,
+        "electronic_delivery_method": "短信",
+        "electronic_delivery_contact": "13900001102"
+      }
+    ],
+    "agents": [
+      {
+        "name": "林可欣",
+        "org": "星河商贸有限公司",
+        "title": "法务主管",
+        "phone": "13900001102",
+        "authority_type": "special",
+        "id_type": "id_card"
+      }
+    ],
+    "defendants": [
+      {
+        "party_type": "legal_entity",
+        "name": "华岳建材有限公司",
+        "uscc": "91330100MA00000202",
+        "entity_subtype": "有限责任公司",
+        "ownership_subtype": "民营",
+        "legal_representative": "周志远",
+        "legal_rep_title": "总经理",
+        "address": "江川市青山区工业园南路56号",
+        "registered_address": "江川市青山区工业园南路56号",
+        "phone": "13800002201"
+      }
+    ]
+  },
+  "claims": {
+    "items": [
+      {
+        "id": "C1",
+        "label": "拖欠货款本金",
+        "calc_type": "unit_rate",
+        "request_text": "判令被告华岳建材有限公司向原告星河商贸有限公司支付拖欠货款本金 76300.00 元（600 张 × 185.50 元/张 - 已付款 35000.00 元）；",
+        "unit_price": "185.50",
+        "quantity": "600",
+        "periods": "1",
+        "deductions": "35000.00",
+        "declared_amount": "76300.00",
+        "formula_note": "185.50 × 600 - 35000.00 = 76300.00 元"
+      },
+      {
+        "id": "C2",
+        "label": "逾期付款违约金",
+        "calc_type": "daily_penalty",
+        "request_text": "判令被告向原告支付逾期付款违约金（以尚欠货款 76300.00 元为基数，按日万分之三计算，自 2026 年 1 月 11 日起暂计至 2026 年 4 月 10 日共 90 天为 2060.10 元，并请求支付至实际清偿之日止）；",
+        "principal": "76300.00",
+        "daily_rate": "0.0003",
+        "days": 90,
+        "until_actual_payment": true,
+        "declared_amount": "2060.10",
+        "formula_note": "76300.00 × 0.0003 × 90 = 2060.10 元"
+      },
+      {
+        "id": "C3",
+        "label": "催告及公证合理维权费用",
+        "calc_type": "fixed",
+        "request_text": "判令被告承担原告为实现债权支出的合理公证及邮寄催告费用 1200.00 元；",
+        "fixed_amount": "1200.00",
+        "declared_amount": "1200.00",
+        "formula_note": "公证费发票 1200.00 元"
+      },
+      {
+        "id": "C4",
+        "label": "本案诉讼费用",
+        "calc_type": "non_monetary",
+        "request_text": "本案案件受理费等全部诉讼费用由被告承担。",
+        "declared_amount": "0.00",
+        "formula_note": "程序性费用请求"
+      }
+    ],
+    "claimed_total": "79560.10",
+    "litigation_cost_bearer": "被告华岳建材有限公司",
+    "other_requests": [],
+    "basis_contract": "《华岳装饰板材供货合同》第四条约定货到验收合格后 15 日内结清余款；第九条约定逾期付款按未付金额日万分之三支付违约金，并承担守约方为实现债权支付的合理公证、律师及催告费用。",
+    "basis_law": "《中华人民共和国民法典》第五百零九条、第五百七十七条、第五百八十五条、第五百九十五条、第六百二十六条。"
+  },
+  "jurisdiction_and_preservation": {
+    "has_arbitration_or_jurisdiction_clause": true,
+    "clause_detail": "《供货合同》第十一条约定因本合同引起的争议由原告住所地江川市青山区人民法院诉讼解决，无仲裁约定。",
+    "pre_litigation_preservation": false,
+    "litigation_preservation": false,
+    "preservation_court": "",
+    "preservation_date": ""
+  },
+  "timeline": [
+    {
+      "date": "2025-11-12",
+      "event": "原告星河商贸有限公司与被告华岳建材有限公司签订《装饰板材供货合同》，约定采购 600 张环保饰面板，单价 185.50 元/张，总价 111300.00 元。",
+      "source_type": "evidence_backed",
+      "evidence_ref": "第二组第 1 项"
+    },
+    {
+      "date": "2025-11-15",
+      "event": "被告向原告银行账户支付首付款 35000.00 元。",
+      "source_type": "evidence_backed",
+      "evidence_ref": "第三组第 1 项"
+    },
+    {
+      "date": "2025-12-20",
+      "event": "原告将全部 600 张板材送达被告青山仓库，被告仓管人员签收验收。",
+      "source_type": "evidence_backed",
+      "evidence_ref": "第三组第 2 项"
+    },
+    {
+      "date": "2026-01-10",
+      "event": "双方签署《货款对账确认单》，确认总货款 111300.00 元、已付 35000.00 元，尚欠 76300.00 元应于当日结清。",
+      "source_type": "evidence_backed",
+      "evidence_ref": "第四组第 1 项"
+    },
+    {
+      "date": "2026-03-05",
+      "event": "原告向被告邮寄书面《催款通知函》并做送达过程电子数据公证，被告仍未清偿。",
+      "source_type": "evidence_backed",
+      "evidence_ref": "第五组第 1 项"
+    }
+  ],
+  "facts_and_reasons": {
+    "intro_paragraph": "原告星河商贸有限公司因与被告华岳建材有限公司买卖合同纠纷一案，依法向贵院提起诉讼。",
+    "narrative_sections": [
+      {
+        "heading": "一、买卖合同关系依法成立，原告已全面履行交货义务",
+        "paragraphs": [
+          "2025 年 11 月 12 日，原、被告签订《华岳装饰板材供货合同》，约定被告向原告采购定制环保装饰板材 600 张，含税单价 185.50 元/张，合同总金额 111300.00 元；被告于签约后支付 35000.00 元预付款，全部货物验收合格后 15 日内结清余款 76300.00 元。",
+          "合同签订后，被告于 2025 年 11 月 15 日支付首付款 35000.00 元。原告依约备货并于 2025 年 12 月 20 日将全部 600 张板材运抵被告指定仓库，被告委派人员清点验收并在《送货签收单》上签字盖章确认货物数量及外观均无异议。"
+        ]
+      },
+      {
+        "heading": "二、双方对账确认尚欠货款 76300.00 元，被告逾期构成违约",
+        "paragraphs": [
+          "2026 年 1 月 10 日，双方经核算签署《货款对账确认单》，明确记载合同总价 111300.00 元、已付 35000.00 元，尚欠尾款 76300.00 元应于当日付清。原告亦已向被告开具对应增值税专用发票。",
+          "但付款期限届满后，被告以资金周转为由一再推诿。2026 年 3 月 5 日，原告委托人员向被告注册地址邮寄《催款通知函》并对微信催收记录进行公证保全（支出公证费 1200.00 元），被告签收后仍拒不支付。"
+        ]
+      },
+      {
+        "heading": "三、违约责任及实现债权费用依据充分",
+        "paragraphs": [
+          "依据《供货合同》第九条约定，任何一方逾期付款的，应按未付款项每日万分之三的标准向守约方支付违约金，并承担守约方为实现债权支出的合理公证及催告费用。自 2026 年 1 月 11 日起暂计至 2026 年 4 月 10 日共计 90 天，逾期违约金为 76300.00 元 × 0.0003 × 90 天 = 2060.10 元。"
+        ]
+      }
+    ],
+    "summary_paragraph": "综上，原告已按约全面履行交货及开票义务，被告逾期拖欠货款事实清楚、证据确凿，依法应当承担清偿欠款、支付违约金及赔偿合理维权费用的民事责任。现原告特向贵院提起诉讼，恳请依法判如所请。",
+    "element_table_rows": [
+      {
+        "index": "1",
+        "label": "合同签订情况（名称、签订时间及地点）",
+        "value": "2025 年 11 月 12 日，原、被告在江川市青山区签订《华岳装饰板材供货合同》。"
+      },
+      {
+        "index": "2",
+        "label": "签订主体",
+        "value": "出卖人：星河商贸有限公司；买受人：华岳建材有限公司。"
+      },
+      {
+        "index": "3",
+        "label": "买卖标的物及价款标准",
+        "value": "定制环保装饰板材 600 张，含税单价 185.50 元/张，合同总价款 111300.00 元。"
+      },
+      {
+        "index": "4",
+        "label": "交货及验收情况",
+        "value": "2025 年 12 月 20 日原告送达全部 600 张板材至被告青山区仓库，被告签收验收无异议。"
+      },
+      {
+        "index": "5",
+        "label": "已付款及对账情况",
+        "value": "2025 年 11 月 15 日被告已付 35000.00 元；2026 年 1 月 10 日双方签署《货款对账确认单》确认尚欠 76300.00 元。"
+      },
+      {
+        "index": "6",
+        "label": "违约金约定标准",
+        "value": "《供货合同》第九条约定：逾期付款按未付金额的日万分之三支付违约金，并承担守约方合理实现债权费用。"
+      },
+      {
+        "index": "7",
+        "label": "欠付货款金额及计算方式",
+        "value": "尚欠货款本金 76300.00 元；具体计算：185.50 元/张 × 600 张 - 35000.00 元 = 76300.00 元。"
+      },
+      {
+        "index": "8",
+        "label": "违约金及维权费用计算方式",
+        "value": "违约金 2060.10 元（76300.00 × 0.0003 × 90 天，暂计至 2026 年 4 月 10 日并主张至实际清偿之日止）；公证维权费 1200.00 元。"
+      },
+      {
+        "index": "9",
+        "label": "催告情况",
+        "value": "2026 年 3 月 5 日原告向被告邮寄《催款通知函》并做催收记录公证，被告至今未付。"
+      },
+      {
+        "index": "10",
+        "label": "其他需要说明的内容（可另附页）",
+        "value": "无。"
+      },
+      {
+        "index": "11",
+        "label": "证据清单（可另附页）",
+        "value": "详见另附《原告证据目录》。"
+      }
+    ],
+    "additional_notes": "本示例为完全虚构之教学演示数据，用于验证双轨起诉状格式与计算准确性。",
+    "need_separate_facts_supplement": false
+  },
+  "evidence_groups": [
+    {
+      "group_no": "第一组",
+      "items": [
+        {
+          "name": "1. 原、被告企业信用信息公示及营业执照副本",
+          "source_form": "原告营业执照复印件（加盖公章）、国家企业信用信息公示系统打印件",
+          "proof_purpose": "证明原、被告主体资格适格，被告工商登记信息明确。",
+          "page_range": "1-4",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "group_no": "第二组",
+      "items": [
+        {
+          "name": "2. 《华岳装饰板材供货合同》",
+          "source_form": "书面合同原件核对复印件",
+          "proof_purpose": "证明买卖合同关系成立、单价 185.50 元/张、违约金日万分之三及青山区法院管辖约定。",
+          "page_range": "5-9",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "group_no": "第三组",
+      "items": [
+        {
+          "name": "3. 首付款银行回单及《送货签收单》",
+          "source_form": "银行电子回单打印件、被告仓管签章签收单原件复印件",
+          "proof_purpose": "证明被告已付 35000.00 元，原告已按约交付全部 600 张板材并验收无异议。",
+          "page_range": "10-13",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "group_no": "第四组",
+      "items": [
+        {
+          "name": "4. 《货款对账确认单》及增值税专用发票",
+          "source_form": "双方盖章对账单原件复印件、电子发票打印件",
+          "proof_purpose": "证明双方确认尚欠货款 76300.00 元且原告已履行开票义务。",
+          "page_range": "14-16",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "group_no": "第五组",
+      "items": [
+        {
+          "name": "5. 《催款通知函》、邮寄底单及公证书、公证费发票",
+          "source_form": "EMS 寄递底单、公证书原件复印件及公证费电子发票",
+          "proof_purpose": "证明原告多次催告（诉讼时效未过且构成催告）及合理维权费用 1200.00 元。",
+          "page_range": "17-22",
+          "status": "verified"
+        }
+      ]
+    }
+  ],
+  "evidence_gaps": [],
+  "trial_prep": {
+    "oral_statement_points": [
+      {
+        "title": "一、法律关系",
+        "content": "2025 年 11 月 12 日，原告星河商贸有限公司与被告华岳建材有限公司签订《供货合同》，被告向原告采购 600 张环保装饰板材，总价 111300.00 元。"
+      },
+      {
+        "title": "二、履约与欠款事实",
+        "content": "被告支付 35000.00 元后，原告于 2025 年 12 月 20 日交付全部货物并获被告签收验收；2026 年 1 月 10 日双方书面签署《对账确认单》，确认尚欠尾款 76300.00 元当日结清，但被告经书面催告至今未付。"
+      },
+      {
+        "title": "三、诉请与计算",
+        "content": "诉请判令被告支付欠付货款 76300.00 元，按合同约定日万分之三支付逾期违约金（暂计 90 天为 2060.10 元，至实际清偿之日止），并承担公证维权费 1200.00 元及本案诉讼费。"
+      }
+    ],
+    "anticipated_defenses": [
+      {
+        "defense": "被告抗辩板材存在质量问题或数量短缺。",
+        "rebuttal": "货物交付时被告仓管已签字盖章验收且在合同质量异议期内未提任何书面异议，事后又签字确认《货款对账确认单》全额尾款。",
+        "supporting_evidence": "第三组《送货签收单》、第四组《货款对账确认单》"
+      },
+      {
+        "defense": "被告抗辩日万分之三违约金过高请求调减。",
+        "rebuttal": "日万分之三折合年化约 10.95%，系商事主体合意约定且未超过同期四倍 LPR；如法院酌情考量，亦应不低于同期一年期 LPR 计算资金占用损失。",
+        "supporting_evidence": "第二组《供货合同》第九条"
+      }
+    ],
+    "filing_checklist_items": [
+      {
+        "tier": "A-立案必交",
+        "item": "《民事起诉状》（传统叙述式与要素式表格版按被告人数+1准备）",
+        "required": true,
+        "ready": true,
+        "note": "随案同步生成双版本"
+      },
+      {
+        "tier": "A-立案必交",
+        "item": "原告营业执照副本复印件 + 法定代表人身份证明书 + 法人身份证复印件",
+        "required": true,
+        "ready": true,
+        "note": "须加盖原告公章"
+      },
+      {
+        "tier": "A-立案必交",
+        "item": "被告工商登记信息单（国家企业信用信息公示系统打印件）",
+        "required": true,
+        "ready": true,
+        "note": "确认被告名称及法定代表人准确"
+      },
+      {
+        "tier": "A-立案必交",
+        "item": "《原告证据目录》及全部证据复印件",
+        "required": true,
+        "ready": true,
+        "note": "共 5 组 22 页，开庭携带原件核对"
+      },
+      {
+        "tier": "A-立案必交",
+        "item": "《送达地址确认书》",
+        "required": true,
+        "ready": true,
+        "note": "要素式表格中已内嵌，线下立案可备独立纸质版签章"
+      },
+      {
+        "tier": "B-按需触发",
+        "item": "《授权委托书》及代理人身份证复印件",
+        "required": true,
+        "ready": true,
+        "note": "法务人员代理须附员工劳动关系/在职证明"
+      },
+      {
+        "tier": "C-开庭配套",
+        "item": "《庭审陈述词与抗辩预判提纲》",
+        "required": false,
+        "ready": true,
+        "note": "供开庭时使用，无需立案窗口提交"
+      }
+    ]
+  }
+}

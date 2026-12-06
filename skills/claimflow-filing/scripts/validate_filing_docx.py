@@ -78,7 +78,11 @@ def inspect_docx(docx_path: Path, style_cfg: Dict[str, Any]) -> Dict[str, Any]:
                 errors.append("页脚中未检测到 PAGE 页码域")
 
         # 5. 针对表格式文档 vs 传统叙述文档的分轨检查
-        is_tabular = "要素式表格版" in docx_path.name or "证据目录" in docx_path.name
+        is_tabular = (
+            "要素式表格版" in docx_path.name
+            or "证据目录" in docx_path.name
+            or "横向比对报告" in docx_path.name
+        )
         if is_tabular:
             tables = root.findall(".//w:tbl", NS)
             if not tables:
@@ -95,10 +99,10 @@ def inspect_docx(docx_path: Path, style_cfg: Dict[str, Any]) -> Dict[str, Any]:
                     errors.append("要素式表格缺少勾选框符号 □/☑")
                 if "★特别提示★" not in full_text:
                     errors.append("要素式表格缺少 ★特别提示★")
-            if "证据目录" in docx_path.name:
+            if "证据目录" in docx_path.name or "横向比对报告" in docx_path.name:
                 tbl_headers = root.findall(".//w:trPr/w:tblHeader", NS)
                 if not tbl_headers:
-                    errors.append("证据目录缺少跨页重复表头 w:tblHeader")
+                    errors.append(f"{docx_path.name} 缺少跨页重复表头 w:tblHeader")
         else:
             sz_vals = [w_attr(sz, "val") for sz in root.findall(".//w:sz", NS)]
             if str(style_cfg["narrative"]["title"]["size"]) not in sz_vals:

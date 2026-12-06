@@ -28,7 +28,7 @@
         "pending_confirmations"
       ],
       "properties": {
-        "schema_version": { "type": "string", "default": "1.0.0" },
+        "schema_version": { "type": "string", "default": "1.1.0" },
         "case_id": { "type": "string" },
         "document_mode": {
           "type": "string",
@@ -40,6 +40,7 @@
           "enum": [
             "precheck",
             "timeline_built",
+            "statutes_compared",
             "claims_calculated",
             "evidence_organized",
             "awaiting_human_confirmation",
@@ -292,6 +293,50 @@
               "required": { "type": "boolean" },
               "ready": { "type": "boolean" },
               "note": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "legal_comparison": {
+      "type": "object",
+      "description": "法规检索核验与上传材料事实要件横向比对矩阵（v0.2.0）",
+      "properties": {
+        "verification_mode": {
+          "type": "string",
+          "enum": ["local_anchor_and_online", "local_anchor_only"]
+        },
+        "dynamic_standards_checked": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "statute_matrix": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "claim_id",
+              "statute_ref",
+              "statute_status",
+              "legal_elements",
+              "uploaded_facts_summary",
+              "comparison_result",
+              "judgment_and_advice"
+            ],
+            "properties": {
+              "claim_id": { "type": "string" },
+              "statute_ref": { "type": "string" },
+              "statute_status": {
+                "type": "string",
+                "enum": ["verified_local_anchor", "verified_online", "pending_manual_check"]
+              },
+              "legal_elements": { "type": "string" },
+              "uploaded_facts_summary": { "type": "string" },
+              "comparison_result": {
+                "type": "string",
+                "enum": ["matched", "partial", "missing", "blocked"]
+              },
+              "judgment_and_advice": { "type": "string" }
             }
           }
         }

@@ -1,6 +1,6 @@
 {
   "name": "claimflow-skill",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "诉序 ClaimFlow — 面向中国大陆八大类民事纠纷的通用起诉状与立案材料工作流技能包",
   "license": "MIT",
   "private": true,

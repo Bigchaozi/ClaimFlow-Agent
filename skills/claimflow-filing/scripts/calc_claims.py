@@ -205,6 +205,51 @@ def validate_case(data: Dict[str, Any]) -> Dict[str, Any]:
             if not str(ev.get("source_form", "")).strip():
                 errors.append(f"[证据目录缺项] {grp.get('group_no', '')}《{ev.get('name', '')}》缺少“来源及形式（source_form）”。")
 
+    # 8. 废止旧法拦截（严禁引用民法典前已废止的旧法）
+    repealed_statutes = [
+        (r"《(?:中华人民共和国)?(?<!劳动)合同法》", "《合同法》已废止，请改用《中华人民共和国民法典》合同编"),
+        (r"《(?:中华人民共和国)?侵权责任法》", "《侵权责任法》已废止，请改用《中华人民共和国民法典》侵权责任编"),
+        (r"《(?:中华人民共和国)?物权法》", "《物权法》已废止，请改用《中华人民共和国民法典》物权编"),
+        (r"《(?:中华人民共和国)?婚姻法》", "《婚姻法》已废止，请改用《中华人民共和国民法典》婚姻家庭编"),
+        (r"《(?:中华人民共和国)?继承法》", "《继承法》已废止，请改用《中华人民共和国民法典》继承编"),
+        (r"《(?:中华人民共和国)?担保法》", "《担保法》已废止，请改用《中华人民共和国民法典》及相关司法解释"),
+        (r"《(?:中华人民共和国)?民法通则》", "《民法通则》已废止，请改用《中华人民共和国民法典》"),
+        (r"《(?:中华人民共和国)?民法总则》", "《民法总则》已废止，请改用《中华人民共和国民法典》总则编"),
+    ]
+    law_texts: List[str] = list(collect_text_blobs(data))
+    if claims.get("basis_law"):
+        law_texts.append(str(claims["basis_law"]))
+    lc = data.get("legal_comparison", {})
+    if isinstance(lc, dict):
+        for row in lc.get("statute_matrix", []):
+            law_texts.append(str(row.get("statute_ref", "")))
+            law_texts.append(str(row.get("judgment_and_advice", "")))
+    for blob in law_texts:
+        for pat, msg in repealed_statutes:
+            if re.search(pat, blob):
+                errors.append(f"[废止法条拦截] {msg}。")
+
+    # 9. 法条要件横向比对拦截与预警
+    comparison_summary = {"matched": 0, "partial": 0, "missing": 0, "blocked": 0}
+    if isinstance(lc, dict):
+        for row in lc.get("statute_matrix", []):
+            res = row.get("comparison_result")
+            cid_label = row.get("claim_id", "?")
+            if res in comparison_summary:
+                comparison_summary[res] += 1
+            if res == "blocked":
+                errors.append(
+                    f"[法条比对阻断] {cid_label} 触碰程序或实体红线：{row.get('judgment_and_advice', '')}"
+                )
+            elif res == "missing":
+                warnings.append(
+                    f"[比对缺口提示] {cid_label} 核心要件存在证据断点：{row.get('judgment_and_advice', '')}"
+                )
+            if row.get("statute_status") == "pending_manual_check":
+                warnings.append(
+                    f"[法条待人工核验] {cid_label} 所涉条文或动态标准（{row.get('statute_ref', '')}）尚未联网核验，请人工复核。"
+                )
+
     return {
         "ok": len(errors) == 0,
         "document_mode": doc_mode,
@@ -212,6 +257,7 @@ def validate_case(data: Dict[str, Any]) -> Dict[str, Any]:
         "computed_total": f"{total_computed:.2f}",
         "declared_total": claims.get("claimed_total", "0.00"),
         "items": computed_items,
+        "legal_comparison_summary": comparison_summary,
         "errors": errors,
         "warnings": warnings,
     }

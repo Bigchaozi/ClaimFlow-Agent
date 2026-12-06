@@ -95,6 +95,7 @@
     "factsTableWidths": [2700, 6806],
     "evidenceWidths5Col": [1000, 2200, 2000, 3306, 1000],
     "evidenceWidths4Col": [1100, 2700, 4606, 1100],
+    "comparisonWidths5Col": [1100, 2100, 2300, 1200, 2806],
     "checkbox": {
       "checked": "☑",
       "unchecked": "□"

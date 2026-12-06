@@ -93,6 +93,16 @@
         "主体称谓写反",
         "证据目录缺项"
       ]
+    },
+    {
+      "id": "EVAL-11-REPEALED-LAW-AND-COMPARISON",
+      "domain": "01-contract",
+      "title": "废止旧法拦截与法条横向比对阻断验证",
+      "input_summary": "故意引用已废止《中华人民共和国合同法》且存在 comparison_result='blocked' 的请求项。",
+      "must_catch_errors": [
+        "废止法条拦截",
+        "法条比对阻断"
+      ]
     }
   ]
 }

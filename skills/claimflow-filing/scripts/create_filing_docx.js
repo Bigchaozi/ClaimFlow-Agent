@@ -922,6 +922,108 @@ function buildFactsSupplementDoc(data, style) {
   });
 }
 
+function buildLegalComparisonDoc(data, style) {
+  const lc = data.legal_comparison || {};
+  const matrix = lc.statute_matrix || [];
+  const widths = style.tabular.comparisonWidths5Col;
+  const headers = ["对应诉求", "现行法条与核心要件", "上传材料对应事实", "比对结论", "风险判断与行动建议"];
+  const statusLabels = {
+    matched: "✅ 要件已满足",
+    partial: "⚠️ 部分满足/存抗辩风险",
+    missing: "❌ 要件缺失/关键断点",
+    blocked: "🚫 触碰程序或实体红线",
+  };
+
+  const rows = [
+    new TableRow({
+      tableHeader: true,
+      cantSplit: true,
+      children: headers.map((h, i) =>
+        makeTableCell(
+          cellPara(h, style, { alignment: AlignmentType.CENTER, bold: true }),
+          widths[i],
+          style,
+          { fill: style.tabular.banner.fill }
+        )
+      ),
+    }),
+  ];
+
+  for (const row of matrix) {
+    const statusText = statusLabels[row.comparison_result] || row.comparison_result || "";
+    const statuteText = `${row.statute_ref || ""}\n【核心要件】${row.legal_elements || ""}`;
+    const cells = [
+      row.claim_id || "",
+      statuteText,
+      row.uploaded_facts_summary || "",
+      statusText,
+      row.judgment_and_advice || "",
+    ];
+    rows.push(
+      new TableRow({
+        cantSplit: true,
+        children: cells.map((val, cIdx) =>
+          makeTableCell(
+            cellPara(val, style, {
+              alignment: cIdx === 3 ? AlignmentType.CENTER : AlignmentType.LEFT,
+              bold: cIdx === 0 || cIdx === 3,
+            }),
+            widths[cIdx],
+            style
+          )
+        ),
+      })
+    );
+  }
+
+  const modeLabel =
+    lc.verification_mode === "local_anchor_and_online"
+      ? "本地现行法条锚点库 + 宿主联网核验"
+      : "本地现行法条锚点库离线核验（动态标准待人工复核）";
+
+  const children = [
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: style.tabular.title.spacingAfter },
+      children: [makeRun("法律适用与事实要件横向比对报告", style, { size: style.tabular.title.size, bold: true })],
+    }),
+    new Paragraph({
+      alignment: AlignmentType.LEFT,
+      spacing: { after: 80 },
+      children: [makeRun(`案由：${data.meta.cause_of_action || ""}   |   核验模式：${modeLabel}`, style, { size: style.tabular.cell.size, bold: true })],
+    }),
+  ];
+
+  for (const note of lc.dynamic_standards_checked || []) {
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.LEFT,
+        spacing: { after: 60 },
+        children: [makeRun(`• ${note}`, style, { size: style.tabular.cell.size })],
+      })
+    );
+  }
+
+  children.push(
+    new Table({
+      width: { size: style.tabular.usableWidth, type: WidthType.DXA },
+      layout: TableLayoutType.FIXED,
+      columnWidths: widths,
+      rows,
+    })
+  );
+
+  return new Document({
+    sections: [
+      {
+        properties: makeTabularSectionProps(style),
+        footers: { default: makePageFooter(style) },
+        children,
+      },
+    ],
+  });
+}
+
 async function writeDoc(doc, outPath) {
   const buffer = await Packer.toBuffer(doc);
   fs.writeFileSync(outPath, buffer);
@@ -966,6 +1068,12 @@ async function main() {
     const supPath = path.join(args.outdir, "事实与理由补充说明.docx");
     await writeDoc(buildFactsSupplementDoc(data, style), supPath);
     generated.push(supPath);
+  }
+
+  if (data.legal_comparison && Array.isArray(data.legal_comparison.statute_matrix) && data.legal_comparison.statute_matrix.length > 0) {
+    const cmpPath = path.join(args.outdir, "法律适用与事实要件横向比对报告.docx");
+    await writeDoc(buildLegalComparisonDoc(data, style), cmpPath);
+    generated.push(cmpPath);
   }
 
   console.log(JSON.stringify({ ok: true, mode, generated }, null, 2));

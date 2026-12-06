@@ -46,6 +46,13 @@ class TestClaimFlowSkill(unittest.TestCase):
             "claim-and-evidence.md",
             "statement-and-trial.md",
             "drafting-quality.md",
+            "law-verification.md",
+        ]
+        statute_refs = [
+            "00-civil-procedure.md",
+            "01-contract-statutes.md",
+            "02-tort-property-other.md",
+            "03-family-labor-corporate-ip.md",
         ]
         domain_refs = [
             "01-contract.md",
@@ -61,6 +68,8 @@ class TestClaimFlowSkill(unittest.TestCase):
             self.assertTrue(f.is_file(), f"缺少必需文件: {f}")
         for name in core_refs:
             self.assertTrue((SKILL_DIR / "references" / "core" / name).is_file(), f"缺少核心规范: {name}")
+        for name in statute_refs:
+            self.assertTrue((SKILL_DIR / "references" / "statutes" / name).is_file(), f"缺少本地法条锚点: {name}")
         for name in domain_refs:
             self.assertTrue((SKILL_DIR / "references" / "domains" / name).is_file(), f"缺少案由规则: {name}")
 
@@ -137,6 +146,25 @@ class TestClaimFlowSkill(unittest.TestCase):
         self.assertFalse(r6["ok"])
         self.assertTrue(any("程序门禁拦截" in e for e in r6["errors"]))
 
+        # 7. 废止旧法拦截（允许《劳动合同法》，拦截《合同法》《侵权责任法》等旧法）
+        d7 = copy.deepcopy(base)
+        d7["claims"]["basis_law"] = "《中华人民共和国合同法》第一百零七条"
+        r7 = calc_claims.validate_case(d7)
+        self.assertFalse(r7["ok"])
+        self.assertTrue(any("废止法条拦截" in e for e in r7["errors"]))
+
+        d7_ok = copy.deepcopy(base)
+        d7_ok["claims"]["basis_law"] = "《中华人民共和国劳动合同法》第三十条"
+        r7_ok = calc_claims.validate_case(d7_ok)
+        self.assertTrue(r7_ok["ok"])
+
+        # 8. 法条要件横向比对 blocked 阻断拦截
+        d8 = copy.deepcopy(base)
+        d8["legal_comparison"]["statute_matrix"][0]["comparison_result"] = "blocked"
+        r8 = calc_claims.validate_case(d8)
+        self.assertFalse(r8["ok"])
+        self.assertTrue(any("法条比对阻断" in e for e in r8["errors"]))
+
     def test_docx_generation_and_xml_validation_across_modes(self) -> None:
         base = json.loads(SAMPLE_JSON.read_text(encoding="utf-8"))
         style_cfg = json.loads((SCRIPTS_DIR / "legal_style.json").read_text(encoding="utf-8"))
@@ -164,6 +192,7 @@ class TestClaimFlowSkill(unittest.TestCase):
             self.assertTrue((out_a / "原告证据目录.docx").is_file())
             self.assertTrue((out_a / "庭审陈述词与抗辩预判.docx").is_file())
             self.assertTrue((out_a / "事实与理由补充说明.docx").is_file())
+            self.assertTrue((out_a / "法律适用与事实要件横向比对报告.docx").is_file())
 
             for f in sorted(out_a.glob("*.docx")):
                 rep = validate_filing_docx.inspect_docx(f, style_cfg)

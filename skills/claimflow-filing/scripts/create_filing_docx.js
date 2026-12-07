@@ -210,6 +210,12 @@ function buildTraditionalPleading(data, style) {
     dRole = "被上诉人（一审诉讼地位）";
     reqHeading = "上诉请求";
     addresseePrefix = "上诉人";
+  } else if (mode === "second_instance_defense") {
+    mainTitle = "民事答辩状";
+    pRole = "答辩人（被上诉人、一审被告）";
+    dRole = "被答辩人（上诉人、一审原告）";
+    reqHeading = "答辩请求";
+    addresseePrefix = "答辩人";
   } else if (mode === "labor_arbitration") {
     mainTitle = "劳动人事争议仲裁申请书";
     pRole = "申请人";
@@ -270,12 +276,13 @@ function buildTraditionalPleading(data, style) {
   });
 
   // 事实与理由小标题
+  const bodyHeading = mode === "second_instance_defense" ? "答辩意见与事实理由" : "事实与理由";
   children.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { before: nsh.spacingBefore, after: nsh.spacingAfter },
       keepNext: nsh.keepNext,
-      children: [makeRun("事实与理由", style, { size: nsh.size, bold: nsh.bold })],
+      children: [makeRun(bodyHeading, style, { size: nsh.size, bold: nsh.bold })],
     })
   );
 
@@ -776,7 +783,12 @@ function buildEvidenceCatalog(data, style, opts) {
     });
   }
 
-  const partyTitle = data.meta.document_mode === "labor_arbitration" ? "申请人证据目录" : "原告证据目录";
+  let partyTitle = "原告证据目录";
+  if (data.meta.document_mode === "labor_arbitration") {
+    partyTitle = "申请人证据目录";
+  } else if (data.meta.document_mode === "second_instance_defense") {
+    partyTitle = "被上诉人（答辩人）证据目录";
+  }
   const children = [
     new Paragraph({
       alignment: AlignmentType.CENTER,
@@ -1024,6 +1036,158 @@ function buildLegalComparisonDoc(data, style) {
   });
 }
 
+function buildCrossExaminationDoc(data, style) {
+  const ce = data.cross_examination || {};
+  const audits = ce.opposing_evidence_audits || [];
+  const precedents = ce.opposing_precedents || [];
+  const auditWidths = style.tabular.comparisonWidths5Col;
+  const auditHeaders = ["对方证据", "日期/一审已交/签收", "三性质证意见", "客观数据与逻辑异常点", "法律后果与法庭请求"];
+
+  const auditRows = [
+    new TableRow({
+      tableHeader: true,
+      cantSplit: true,
+      children: auditHeaders.map((h, i) =>
+        makeTableCell(
+          cellPara(h, style, { alignment: AlignmentType.CENTER, bold: true }),
+          auditWidths[i],
+          style,
+          { fill: style.tabular.banner.fill }
+        )
+      ),
+    }),
+  ];
+
+  for (const row of audits) {
+    const metaLines = [
+      `形成日期：${row.doc_date || "未载明"}`,
+      `一审已交：${row.submitted_in_first_instance === true ? "是" : row.submitted_in_first_instance === false ? "否（逾期线索）" : "未明"}`,
+      `本人签收：${row.has_signature === true ? "有" : row.has_signature === false ? "无" : "未明"}`,
+    ];
+    if (Array.isArray(row.missing_fields) && row.missing_fields.length > 0) {
+      metaLines.push(`缺失栏位：${row.missing_fields.join("、")}`);
+    }
+    const anomalyLines = [];
+    if (row.meter_prev !== undefined || row.meter_curr !== undefined) {
+      anomalyLines.push(`表读数：${row.meter_prev || "-"} → ${row.meter_curr || "-"}`);
+    }
+    if (row.usage_qty && row.unit_price && row.stated_amount) {
+      anomalyLines.push(`单据算式：${row.usage_qty} × ${row.unit_price} vs 载明 ${row.stated_amount}`);
+    }
+    anomalyLines.push(row.rebuttal_points || "");
+
+    const cells = [
+      `${row.evidence_id || ""}\n${row.evidence_name || ""}`,
+      metaLines.join("\n"),
+      row.trinity_stance || "",
+      anomalyLines.filter(Boolean).join("\n"),
+      "核验原件及原始电子载体；未核验前不予采信",
+    ];
+    auditRows.push(
+      new TableRow({
+        cantSplit: true,
+        children: cells.map((val, cIdx) =>
+          makeTableCell(
+            cellPara(val, style, { bold: cIdx === 0 }),
+            auditWidths[cIdx],
+            style
+          )
+        ),
+      })
+    );
+  }
+
+  const children = [
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: style.tabular.title.spacingAfter },
+      children: [makeRun("二审质证意见与另案反向检索报告", style, { size: style.tabular.title.size, bold: true })],
+    }),
+    new Paragraph({
+      alignment: AlignmentType.LEFT,
+      spacing: { after: 120 },
+      children: [makeRun(`案由：${data.meta.cause_of_action || ""}   |   文书模式：二审质证五维稽核`, style, { size: style.tabular.cell.size, bold: true })],
+    }),
+  ];
+
+  if (audits.length > 0) {
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.LEFT,
+        spacing: { before: 80, after: 80 },
+        children: [makeRun("一、对方二审证据逐项质证与客观数据稽核表", style, { size: style.tabular.banner.size, bold: true })],
+      })
+    );
+    children.push(
+      new Table({
+        width: { size: style.tabular.usableWidth, type: WidthType.DXA },
+        layout: TableLayoutType.FIXED,
+        columnWidths: auditWidths,
+        rows: auditRows,
+      })
+    );
+  }
+
+  if (precedents.length > 0) {
+    const pWidths = [1800, 3853, 3853];
+    const pHeaders = ["另案案号及法院", "正向切割（核心证据差异）", "反向反噬（可借力否定对方诉请）"];
+    const pRows = [
+      new TableRow({
+        tableHeader: true,
+        cantSplit: true,
+        children: pHeaders.map((h, i) =>
+          makeTableCell(
+            cellPara(h, style, { alignment: AlignmentType.CENTER, bold: true }),
+            pWidths[i],
+            style,
+            { fill: style.tabular.banner.fill }
+          )
+        ),
+      }),
+    ];
+    for (const pr of precedents) {
+      const cells = [
+        `${pr.case_no || ""}\n${pr.court_name || ""}`.trim(),
+        pr.key_distinction || "",
+        pr.reverse_leverage_point || "",
+      ];
+      pRows.push(
+        new TableRow({
+          cantSplit: true,
+          children: cells.map((val, cIdx) =>
+            makeTableCell(cellPara(val, style, { bold: cIdx === 0 }), pWidths[cIdx], style)
+          ),
+        })
+      );
+    }
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.LEFT,
+        spacing: { before: 200, after: 80 },
+        children: [makeRun("二、另案生效判决双向检索对照表（正向切割 + 反向反噬）", style, { size: style.tabular.banner.size, bold: true })],
+      })
+    );
+    children.push(
+      new Table({
+        width: { size: style.tabular.usableWidth, type: WidthType.DXA },
+        layout: TableLayoutType.FIXED,
+        columnWidths: pWidths,
+        rows: pRows,
+      })
+    );
+  }
+
+  return new Document({
+    sections: [
+      {
+        properties: makeTabularSectionProps(style),
+        footers: { default: makePageFooter(style) },
+        children,
+      },
+    ],
+  });
+}
+
 async function writeDoc(doc, outPath) {
   const buffer = await Packer.toBuffer(doc);
   fs.writeFileSync(outPath, buffer);
@@ -1042,6 +1206,8 @@ async function main() {
   let tradName = "民事起诉状_传统叙述式.docx";
   if (mode === "second_instance_appeal") {
     tradName = "民事上诉状.docx";
+  } else if (mode === "second_instance_defense") {
+    tradName = "民事答辩状.docx";
   } else if (mode === "labor_arbitration") {
     tradName = "劳动人事争议仲裁申请书.docx";
   }
@@ -1055,7 +1221,12 @@ async function main() {
     generated.push(elemPath);
   }
 
-  const evName = mode === "labor_arbitration" ? "申请人证据目录.docx" : "原告证据目录.docx";
+  let evName = "原告证据目录.docx";
+  if (mode === "labor_arbitration") {
+    evName = "申请人证据目录.docx";
+  } else if (mode === "second_instance_defense") {
+    evName = "被上诉人证据目录.docx";
+  }
   const evPath = path.join(args.outdir, evName);
   await writeDoc(buildEvidenceCatalog(data, style, args), evPath);
   generated.push(evPath);
@@ -1074,6 +1245,18 @@ async function main() {
     const cmpPath = path.join(args.outdir, "法律适用与事实要件横向比对报告.docx");
     await writeDoc(buildLegalComparisonDoc(data, style), cmpPath);
     generated.push(cmpPath);
+  }
+
+  if (
+    data.cross_examination &&
+    ((Array.isArray(data.cross_examination.opposing_evidence_audits) &&
+      data.cross_examination.opposing_evidence_audits.length > 0) ||
+      (Array.isArray(data.cross_examination.opposing_precedents) &&
+        data.cross_examination.opposing_precedents.length > 0))
+  ) {
+    const cePath = path.join(args.outdir, "二审质证意见与另案反向检索报告.docx");
+    await writeDoc(buildCrossExaminationDoc(data, style), cePath);
+    generated.push(cePath);
   }
 
   console.log(JSON.stringify({ ok: true, mode, generated }, null, 2));

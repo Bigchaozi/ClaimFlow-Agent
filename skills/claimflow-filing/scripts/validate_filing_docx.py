@@ -82,6 +82,7 @@ def inspect_docx(docx_path: Path, style_cfg: Dict[str, Any]) -> Dict[str, Any]:
             "要素式表格版" in docx_path.name
             or "证据目录" in docx_path.name
             or "横向比对报告" in docx_path.name
+            or "二审质证意见" in docx_path.name
         )
         if is_tabular:
             tables = root.findall(".//w:tbl", NS)
@@ -99,7 +100,7 @@ def inspect_docx(docx_path: Path, style_cfg: Dict[str, Any]) -> Dict[str, Any]:
                     errors.append("要素式表格缺少勾选框符号 □/☑")
                 if "★特别提示★" not in full_text:
                     errors.append("要素式表格缺少 ★特别提示★")
-            if "证据目录" in docx_path.name or "横向比对报告" in docx_path.name:
+            if "证据目录" in docx_path.name or "横向比对报告" in docx_path.name or "二审质证意见" in docx_path.name:
                 tbl_headers = root.findall(".//w:trPr/w:tblHeader", NS)
                 if not tbl_headers:
                     errors.append(f"{docx_path.name} 缺少跨页重复表头 w:tblHeader")

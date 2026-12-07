@@ -176,7 +176,7 @@ def validate_case(data: Dict[str, Any]) -> Dict[str, Any]:
             for pat, msg in swap_patterns[:3]:
                 if re.search(pat, blob):
                     errors.append(f"[主体称谓写反] {msg}，命中片段：{blob[:60]}...")
-    else:
+    elif doc_mode == "second_instance_appeal":
         for blob in collect_text_blobs(data):
             if re.search(swap_patterns[3][0], blob):
                 errors.append(f"[主体称谓写反] {swap_patterns[3][1]}，命中片段：{blob[:60]}...")
@@ -250,6 +250,93 @@ def validate_case(data: Dict[str, Any]) -> Dict[str, Any]:
                     f"[法条待人工核验] {cid_label} 所涉条文或动态标准（{row.get('statute_ref', '')}）尚未联网核验，请人工复核。"
                 )
 
+    # 10. 二审质证客观数据自动稽核（检出对方证据漏洞、逾期举证、读数倒退、算术错乱与另案反向借力）
+    cross_exam_findings: List[Dict[str, str]] = []
+    ce = data.get("cross_examination")
+    if isinstance(ce, dict):
+        cutoff_raw = str(data.get("appeal_info", {}).get("judgment_delivery_date") or meta.get("filing_date") or "")
+        cutoff_date = parse_iso_date(cutoff_raw)
+        last_meter_by_group: Dict[str, tuple[str, Decimal]] = {}
+
+        for audit in ce.get("opposing_evidence_audits", []):
+            eid = str(audit.get("evidence_id", "?"))
+            ename = str(audit.get("evidence_name", ""))
+            doc_d = parse_iso_date(str(audit.get("doc_date", "")))
+            if audit.get("submitted_in_first_instance") is False and doc_d is not None:
+                if cutoff_date is None or doc_d < cutoff_date:
+                    cross_exam_findings.append(
+                        {
+                            "category": "逾期举证线索",
+                            "target": f"{eid}（{ename}）",
+                            "detail": f"[逾期举证线索] {eid}（{ename}）形成于 {doc_d.isoformat()}，一审未提交，不属于二审新证据。",
+                        }
+                    )
+
+            if audit.get("has_signature") is False or audit.get("missing_fields"):
+                miss = "、".join(str(x) for x in audit.get("missing_fields", []))
+                sig_note = "缺少签收人/当事人签字" if audit.get("has_signature") is False else ""
+                combined = "；".join(p for p in (sig_note, f"缺失栏位：{miss}" if miss else "") if p)
+                cross_exam_findings.append(
+                    {
+                        "category": "形式/签收瑕疵",
+                        "target": f"{eid}（{ename}）",
+                        "detail": f"[形式/签收瑕疵] {eid}（{ename}）：{combined}。",
+                    }
+                )
+
+            if all(audit.get(k) not in (None, "") for k in ("usage_qty", "unit_price", "stated_amount")):
+                try:
+                    qty = to_decimal(audit["usage_qty"], f"cross_examination[{eid}].usage_qty")
+                    uprice = to_decimal(audit["unit_price"], f"cross_examination[{eid}].unit_price")
+                    stated = round_cent(to_decimal(audit["stated_amount"], f"cross_examination[{eid}].stated_amount"))
+                    calc_amt = round_cent(qty * uprice)
+                    if abs(calc_amt - stated) > Decimal("1.00"):
+                        cross_exam_findings.append(
+                            {
+                                "category": "单据算术错乱",
+                                "target": f"{eid}（{ename}）",
+                                "detail": f"[单据算术错乱] {eid}（{ename}）用量 {qty} × 单价 {uprice} = {calc_amt:.2f} 元，但单据载明金额为 {stated:.2f} 元，差额 {abs(calc_amt - stated):.2f} 元。",
+                            }
+                        )
+                except ValueError as exc:
+                    warnings.append(f"[质证参数异常] {exc}")
+
+            m_group = str(audit.get("meter_group") or "default")
+            if audit.get("meter_prev") not in (None, ""):
+                try:
+                    m_prev = to_decimal(audit["meter_prev"], f"cross_examination[{eid}].meter_prev")
+                    if m_group in last_meter_by_group:
+                        prev_eid, prev_curr = last_meter_by_group[m_group]
+                        if m_prev < prev_curr:
+                            cross_exam_findings.append(
+                                {
+                                    "category": "表读数倒退异常",
+                                    "target": f"{eid}（{ename}）",
+                                    "detail": f"[表读数倒退异常] {eid}（{ename}）上次读数 {m_prev} 小于前期单据 {prev_eid} 本次读数 {prev_curr}，倒退 {prev_curr - m_prev}。",
+                                }
+                            )
+                except ValueError as exc:
+                    warnings.append(f"[质证读数异常] {exc}")
+
+            if audit.get("meter_curr") not in (None, ""):
+                try:
+                    m_curr = to_decimal(audit["meter_curr"], f"cross_examination[{eid}].meter_curr")
+                    last_meter_by_group[m_group] = (eid, m_curr)
+                except ValueError as exc:
+                    warnings.append(f"[质证读数异常] {exc}")
+
+        for prec in ce.get("opposing_precedents", []):
+            cno = str(prec.get("case_no", "?"))
+            rev = str(prec.get("reverse_leverage_point", "")).strip()
+            if rev:
+                cross_exam_findings.append(
+                    {
+                        "category": "另案判决反向反噬",
+                        "target": cno,
+                        "detail": f"[另案判决反向反噬] 另案 {cno} 可反向借力否定对方诉请：{rev}",
+                    }
+                )
+
     return {
         "ok": len(errors) == 0,
         "document_mode": doc_mode,
@@ -258,6 +345,7 @@ def validate_case(data: Dict[str, Any]) -> Dict[str, Any]:
         "declared_total": claims.get("claimed_total", "0.00"),
         "items": computed_items,
         "legal_comparison_summary": comparison_summary,
+        "cross_exam_findings": cross_exam_findings,
         "errors": errors,
         "warnings": warnings,
     }

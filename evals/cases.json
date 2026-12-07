@@ -103,6 +103,25 @@
         "废止法条拦截",
         "法条比对阻断"
       ]
+    },
+    {
+      "id": "EVAL-12-SECOND-INSTANCE-CROSS-EXAM",
+      "domain": "01-contract",
+      "title": "二审答辩与质证五维稽核及另案判决反向检索",
+      "input_summary": "虚构商业楼宇物业费二审答辩场景：上诉人二审提交一审前已形成的单据，存在前期读数小于更早期本次读数（表读数倒退）、单据用量×单价≠金额（算术错乱）、缺少业主及签收栏，且提交另一业主因签字确认表而败诉但同期违约金/LPR利息被同一法院驳回的类案判决。",
+      "expected_document_mode": "second_instance_defense",
+      "expected_outputs": [
+        "民事答辩状.docx",
+        "被上诉人证据目录.docx",
+        "二审质证意见与另案反向检索报告.docx",
+        "庭审陈述词与抗辩预判.docx"
+      ],
+      "must_catch_cross_exam_findings": [
+        "逾期举证线索",
+        "表读数倒退异常",
+        "单据算术错乱",
+        "另案判决反向反噬"
+      ]
     }
   ]
 }

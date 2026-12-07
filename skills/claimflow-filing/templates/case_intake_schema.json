@@ -32,8 +32,8 @@
         "case_id": { "type": "string" },
         "document_mode": {
           "type": "string",
-          "enum": ["first_instance_filing", "labor_arbitration", "second_instance_appeal"],
-          "description": "文书模式：一审民事起诉（默认同步输出传统式+要素式）、劳动人事争议仲裁前置、二审民事上诉"
+          "enum": ["first_instance_filing", "labor_arbitration", "second_instance_appeal", "second_instance_defense"],
+          "description": "文书模式：一审民事起诉（默认同步输出传统式+要素式）、劳动人事争议仲裁前置、二审民事上诉、二审民事答辩与质证"
         },
         "workflow_stage": {
           "type": "string",
@@ -352,6 +352,51 @@
         "challenged_items": {
           "type": "array",
           "items": { "type": "string" }
+        }
+      }
+    },
+    "cross_examination": {
+      "type": "object",
+      "description": "二审质证五维稽核与另案判决反向检索模型",
+      "properties": {
+        "opposing_evidence_audits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["evidence_id", "evidence_name", "trinity_stance", "rebuttal_points"],
+            "properties": {
+              "evidence_id": { "type": "string" },
+              "evidence_name": { "type": "string" },
+              "doc_date": { "type": "string", "description": "YYYY-MM-DD" },
+              "submitted_in_first_instance": { "type": "boolean" },
+              "has_signature": { "type": "boolean" },
+              "missing_fields": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "meter_group": { "type": "string" },
+              "meter_prev": { "type": "string" },
+              "meter_curr": { "type": "string" },
+              "usage_qty": { "type": "string" },
+              "unit_price": { "type": "string" },
+              "stated_amount": { "type": "string" },
+              "trinity_stance": { "type": "string" },
+              "rebuttal_points": { "type": "string" }
+            }
+          }
+        },
+        "opposing_precedents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["case_no", "key_distinction"],
+            "properties": {
+              "case_no": { "type": "string" },
+              "court_name": { "type": "string" },
+              "key_distinction": { "type": "string", "description": "正向切割：另案独有核心证据与本案差异" },
+              "reverse_leverage_point": { "type": "string", "description": "反向反噬：另案驳回对方同类诉请（如违约金/LPR利息）的可借力判项" }
+            }
+          }
         }
       }
     }

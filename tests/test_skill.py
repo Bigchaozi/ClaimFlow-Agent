@@ -47,6 +47,7 @@ class TestClaimFlowSkill(unittest.TestCase):
             "statement-and-trial.md",
             "drafting-quality.md",
             "law-verification.md",
+            "appeal-cross-examination.md",
         ]
         statute_refs = [
             "00-civil-procedure.md",
@@ -246,6 +247,112 @@ class TestClaimFlowSkill(unittest.TestCase):
                 rep = validate_filing_docx.inspect_docx(f, style_cfg)
                 self.assertTrue(rep["ok"], f"{f.name} XML 校验失败: {rep}")
 
+    def test_second_instance_defense_and_cross_exam_audit(self) -> None:
+        base = json.loads(SAMPLE_JSON.read_text(encoding="utf-8"))
+        style_cfg = json.loads((SCRIPTS_DIR / "legal_style.json").read_text(encoding="utf-8"))
+
+        case_d = copy.deepcopy(base)
+        case_d["meta"]["document_mode"] = "second_instance_defense"
+        case_d["meta"]["cause_of_action"] = "物业服务合同纠纷"
+        case_d["precheck"]["court_name"] = "江川市中级人民法院"
+        case_d["appeal_info"] = {
+            "first_instance_court": "江川市青山区人民法院",
+            "first_instance_case_no": "（2026）江0105民初9999号",
+            "judgment_delivery_date": "2026-03-01",
+            "appeal_deadline_date": "2026-03-16",
+            "challenged_items": ["一审判项第一项", "一审判项第二项"],
+        }
+        case_d["claims"] = {
+            "items": [
+                {
+                    "id": "D1",
+                    "label": "维持原判驳回上诉",
+                    "calc_type": "non_monetary",
+                    "declared_amount": "0.00",
+                    "request_text": "依法驳回被答辩人的全部上诉请求，维持一审判决；",
+                    "formula_note": "二审答辩请求",
+                }
+            ],
+            "claimed_total": "0.00",
+            "litigation_cost_bearer": "被答辩人（上诉人）",
+            "other_requests": [],
+            "basis_contract": "前期物业服务约定按 4 元/月/平方米计收。",
+            "basis_law": "《中华人民共和国民法典》第一百四十条第二款、第二百七十八条、第五百四十三条。",
+        }
+        case_d["cross_examination"] = {
+            "opposing_evidence_audits": [
+                {
+                    "evidence_id": "上诉证据2",
+                    "evidence_name": "2020年9月费用通知单（虚构示例）",
+                    "doc_date": "2020-09-24",
+                    "submitted_in_first_instance": False,
+                    "has_signature": False,
+                    "missing_fields": ["业主栏", "签收人栏"],
+                    "meter_group": "ac_meter",
+                    "meter_prev": "50000.00",
+                    "meter_curr": "57725.12",
+                    "usage_qty": "0.32",
+                    "unit_price": "5.6",
+                    "stated_amount": "2.00",
+                    "trinity_stance": "逾期举证；对真实性、完整性及证明目的不认可",
+                    "rebuttal_points": "业主栏与签收人栏均为空白，聊天记录未明示新单价。",
+                },
+                {
+                    "evidence_id": "上诉证据4",
+                    "evidence_name": "2022年12月费用通知单（虚构示例）",
+                    "doc_date": "2022-12-07",
+                    "submitted_in_first_instance": False,
+                    "has_signature": False,
+                    "missing_fields": ["签收人栏"],
+                    "meter_group": "ac_meter",
+                    "meter_prev": "57626.49",
+                    "meter_curr": "59699.35",
+                    "usage_qty": "2072.8571",
+                    "unit_price": "5.6",
+                    "stated_amount": "6609.00",
+                    "trinity_stance": "逾期举证；强烈质疑真实性与形成时间",
+                    "rebuttal_points": "上次读数倒退且用量乘单价不等于载明金额。",
+                },
+            ],
+            "opposing_precedents": [
+                {
+                    "case_no": "（2025）江01民终8888号",
+                    "court_name": "江川市中级人民法院",
+                    "key_distinction": "另案业主亲笔签署进场确认表，本案无任何签字确认文件。",
+                    "reverse_leverage_point": "另案明确认定业主非恶意拖欠并驳回全部LPR资金利息损失，依同案同判应驳回本案违约金诉求。",
+                }
+            ],
+        }
+
+        report = calc_claims.validate_case(case_d)
+        self.assertTrue(report["ok"], f"二审答辩算账校验异常: {report}")
+        cats = {f["category"] for f in report["cross_exam_findings"]}
+        self.assertIn("逾期举证线索", cats)
+        self.assertIn("形式/签收瑕疵", cats)
+        self.assertIn("表读数倒退异常", cats)
+        self.assertIn("单据算术错乱", cats)
+        self.assertIn("另案判决反向反噬", cats)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            case_d_path = tmp_dir / "case_d.json"
+            case_d_path.write_text(json.dumps(case_d, ensure_ascii=False), encoding="utf-8")
+            out_d = tmp_dir / "out_d"
+
+            subprocess.run(
+                ["node", str(SCRIPTS_DIR / "create_filing_docx.js"), "--input", str(case_d_path), "--outdir", str(out_d)],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertTrue((out_d / "民事答辩状.docx").is_file())
+            self.assertTrue((out_d / "被上诉人证据目录.docx").is_file())
+            self.assertTrue((out_d / "二审质证意见与另案反向检索报告.docx").is_file())
+            self.assertTrue((out_d / "庭审陈述词与抗辩预判.docx").is_file())
+            for f in sorted(out_d.glob("*.docx")):
+                rep = validate_filing_docx.inspect_docx(f, style_cfg)
+                self.assertTrue(rep["ok"], f"{f.name} XML 校验失败: {rep}")
+
     def test_privacy_hygiene_no_real_case_leakage(self) -> None:
         forbidden_tokens = [
             "林资生",
@@ -257,6 +364,12 @@ class TestClaimFlowSkill(unittest.TestCase):
             "沙河城",
             "余玮",
             "段婉莹",
+            "林晖",
+            "9464号",
+            "软神",
+            "雅斯科技",
+            "马红卫",
+            "吴志辉",
         ]
         scan_files = [
             p

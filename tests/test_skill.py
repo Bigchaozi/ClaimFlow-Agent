@@ -8,10 +8,13 @@ from __future__ import annotations
 import copy
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,6 +24,7 @@ SAMPLE_JSON = SCRIPTS_DIR / "sample_filing_content.json"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
 import calc_claims  # noqa: E402
+import sanitize_docx_fonts  # noqa: E402
 import validate_filing_docx  # noqa: E402
 
 
@@ -35,6 +39,7 @@ class TestClaimFlowSkill(unittest.TestCase):
             SCRIPTS_DIR / "legal_style.json",
             SCRIPTS_DIR / "calc_claims.py",
             SCRIPTS_DIR / "create_filing_docx.js",
+            SCRIPTS_DIR / "sanitize_docx_fonts.py",
             SCRIPTS_DIR / "validate_filing_docx.py",
             SCRIPTS_DIR / "sample_filing_content.json",
             ROOT / "evals" / "cases.json",
@@ -352,6 +357,58 @@ class TestClaimFlowSkill(unittest.TestCase):
             for f in sorted(out_d.glob("*.docx")):
                 rep = validate_filing_docx.inspect_docx(f, style_cfg)
                 self.assertTrue(rep["ok"], f"{f.name} XML 校验失败: {rep}")
+
+    def test_pure_songti_font_hygiene_and_sanitizer(self) -> None:
+        style_cfg = json.loads((SCRIPTS_DIR / "legal_style.json").read_text(encoding="utf-8"))
+        examples_dir = ROOT / "examples"
+        example_files = sorted(examples_dir.glob("*.docx"))
+        self.assertGreaterEqual(len(example_files), 5)
+        for f in example_files:
+            rep = validate_filing_docx.inspect_docx(f, style_cfg)
+            self.assertTrue(rep["ok"], f"示例文档 {f.name} 未通过纯宋体校验: {rep}")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dirty = Path(tmp) / "dirty_pleading.docx"
+            shutil.copy2(examples_dir / "民事起诉状_传统叙述式.docx", dirty)
+
+            with zipfile.ZipFile(dirty, "r") as zf:
+                orig_texts = sanitize_docx_fonts._extract_paragraphs_text(zf.read("word/document.xml"))
+                parts = {item.filename: zf.read(item.filename) for item in zf.infolist()}
+
+            parts["word/document.xml"] = (
+                parts["word/document.xml"]
+                .decode("utf-8")
+                .replace('w:ascii="宋体"', 'w:ascii="Times New Roman Bold"', 1)
+                .encode("utf-8")
+            )
+            parts["word/theme/theme1.xml"] = (
+                parts["word/theme/theme1.xml"]
+                .decode("utf-8")
+                .replace('typeface="宋体"', 'typeface="Calibri"', 1)
+                .encode("utf-8")
+            )
+            parts["word/fontTable.xml"] = (
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                '<w:fonts xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                '<w:font w:name="Kingsoft Sign"/></w:fonts>'
+            ).encode("utf-8")
+
+            with zipfile.ZipFile(dirty, "w", zipfile.ZIP_DEFLATED) as zout:
+                for name, content in parts.items():
+                    zout.writestr(name, content)
+
+            bad_rep = validate_filing_docx.inspect_docx(dirty, style_cfg)
+            self.assertFalse(bad_rep["ok"], "受污染文档应被校验脚本拦截")
+
+            san_rep = sanitize_docx_fonts.sanitize_docx(dirty, style_cfg=style_cfg)
+            self.assertTrue(san_rep["ok"])
+
+            fixed_rep = validate_filing_docx.inspect_docx(dirty, style_cfg)
+            self.assertTrue(fixed_rep["ok"], f"净化后仍未通过校验: {fixed_rep}")
+
+            with zipfile.ZipFile(dirty, "r") as zf:
+                new_texts = sanitize_docx_fonts._extract_paragraphs_text(zf.read("word/document.xml"))
+            self.assertEqual(new_texts, orig_texts)
 
     def test_privacy_hygiene_no_real_case_leakage(self) -> None:
         forbidden_tokens = [

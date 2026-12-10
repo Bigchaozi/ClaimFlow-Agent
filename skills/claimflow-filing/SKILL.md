@@ -85,7 +85,7 @@ description: 诉序 ClaimFlow — 面向中国大陆八大类民事纠纷的通�
 只有当用户明确确认（`human_confirmed = true`）后，才进入 Step 7 生成正式 Word 交付包。
 
 ### Step 7：双版本文书与配套材料联动生成（`references/core/dual-complaint-format.md` & `statement-and-trial.md`）
-将确认后的结构化 JSON 传入生成脚本：
+将确认后的结构化 JSON 传入生成脚本（写盘后会自动调用 `sanitize_docx_fonts.py` 完成全篇纯宋体与打印防乱码净化；若用户手工二次编辑过 `.docx`，亦可单独运行 `python3 skills/claimflow-filing/scripts/sanitize_docx_fonts.py <文件或目录>`）：
 ```bash
 node skills/claimflow-filing/scripts/create_filing_docx.js --input <case.json> --outdir <outdir>
 ```
@@ -105,7 +105,7 @@ node skills/claimflow-filing/scripts/create_filing_docx.js --input <case.json> -
 python3 skills/claimflow-filing/scripts/validate_filing_docx.py <outdir>
 ```
 确认以下全部通过后交付：
-- 传统版式（A4、宋体/Times New Roman、字号/行距/缩进/页码）与表格版式（底纹、框线、表头重复、勾选符）均校验通过；
+- 传统版式（A4、全篇纯宋体含数字/标点、`SimSun` 跨平台映射、零私有字体与乱码字符残留、字号/行距/缩进/页码）与表格版式（底纹、框线、表头重复、勾选符）均校验通过；
 - 无 `TODO`、`TBD`、`{{` 等未替换占位符；
 - 各文件间姓名、案号、金额、日期、证据组别完全一致；
 - 无真实案例隐私泄露风险。

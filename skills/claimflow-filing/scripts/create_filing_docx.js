@@ -6,6 +6,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 const {
   AlignmentType,
   BorderStyle,
@@ -60,7 +61,29 @@ function buildFontObj(style) {
     ascii: style.fonts.ascii,
     hAnsi: style.fonts.hAnsi,
     cs: style.fonts.cs,
+    hint: style.fonts.hint || "eastAsia",
   };
+}
+
+function createStyledDocument(style, sectionProps, children) {
+  return new Document({
+    styles: {
+      default: {
+        document: {
+          run: {
+            font: buildFontObj(style),
+          },
+        },
+      },
+    },
+    sections: [
+      {
+        properties: sectionProps,
+        footers: { default: makePageFooter(style) },
+        children,
+      },
+    ],
+  });
 }
 
 function makeRun(text, style, opts = {}) {
@@ -344,15 +367,7 @@ function buildTraditionalPleading(data, style) {
     })
   );
 
-  return new Document({
-    sections: [
-      {
-        properties: makeNarrativeSectionProps(style),
-        footers: { default: makePageFooter(style) },
-        children,
-      },
-    ],
-  });
+  return createStyledDocument(style, makeNarrativeSectionProps(style), children);
 }
 
 function cellBorders(style) {
@@ -723,15 +738,7 @@ function buildElementBasedPleading(data, style) {
     }),
   ];
 
-  return new Document({
-    sections: [
-      {
-        properties: makeTabularSectionProps(style),
-        footers: { default: makePageFooter(style) },
-        children,
-      },
-    ],
-  });
+  return createStyledDocument(style, makeTabularSectionProps(style), children);
 }
 
 function buildEvidenceCatalog(data, style, opts) {
@@ -803,15 +810,7 @@ function buildEvidenceCatalog(data, style, opts) {
     }),
   ];
 
-  return new Document({
-    sections: [
-      {
-        properties: makeTabularSectionProps(style),
-        footers: { default: makePageFooter(style) },
-        children,
-      },
-    ],
-  });
+  return createStyledDocument(style, makeTabularSectionProps(style), children);
 }
 
 function buildTrialPrepDoc(data, style) {
@@ -882,15 +881,7 @@ function buildTrialPrepDoc(data, style) {
     children.push(makeNarrativeParagraph(`对应支撑证据：${def.supporting_evidence}`, style));
   });
 
-  return new Document({
-    sections: [
-      {
-        properties: makeNarrativeSectionProps(style),
-        footers: { default: makePageFooter(style) },
-        children,
-      },
-    ],
-  });
+  return createStyledDocument(style, makeNarrativeSectionProps(style), children);
 }
 
 function buildFactsSupplementDoc(data, style) {
@@ -923,15 +914,7 @@ function buildFactsSupplementDoc(data, style) {
   if (data.facts_and_reasons.summary_paragraph) {
     children.push(makeNarrativeParagraph(data.facts_and_reasons.summary_paragraph, style));
   }
-  return new Document({
-    sections: [
-      {
-        properties: makeNarrativeSectionProps(style),
-        footers: { default: makePageFooter(style) },
-        children,
-      },
-    ],
-  });
+  return createStyledDocument(style, makeNarrativeSectionProps(style), children);
 }
 
 function buildLegalComparisonDoc(data, style) {
@@ -1025,15 +1008,7 @@ function buildLegalComparisonDoc(data, style) {
     })
   );
 
-  return new Document({
-    sections: [
-      {
-        properties: makeTabularSectionProps(style),
-        footers: { default: makePageFooter(style) },
-        children,
-      },
-    ],
-  });
+  return createStyledDocument(style, makeTabularSectionProps(style), children);
 }
 
 function buildCrossExaminationDoc(data, style) {
@@ -1177,20 +1152,13 @@ function buildCrossExaminationDoc(data, style) {
     );
   }
 
-  return new Document({
-    sections: [
-      {
-        properties: makeTabularSectionProps(style),
-        footers: { default: makePageFooter(style) },
-        children,
-      },
-    ],
-  });
+  return createStyledDocument(style, makeTabularSectionProps(style), children);
 }
 
 async function writeDoc(doc, outPath) {
   const buffer = await Packer.toBuffer(doc);
   fs.writeFileSync(outPath, buffer);
+  execFileSync("python3", [path.join(__dirname, "sanitize_docx_fonts.py"), outPath], { stdio: "pipe" });
 }
 
 async function main() {

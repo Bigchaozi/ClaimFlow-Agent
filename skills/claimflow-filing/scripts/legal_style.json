@@ -7,9 +7,11 @@
   },
   "fonts": {
     "eastAsia": "宋体",
-    "ascii": "Times New Roman",
-    "hAnsi": "Times New Roman",
-    "cs": "Times New Roman"
+    "ascii": "宋体",
+    "hAnsi": "宋体",
+    "cs": "宋体",
+    "hint": "eastAsia",
+    "altName": "SimSun"
   },
   "narrative": {
     "margins": {
